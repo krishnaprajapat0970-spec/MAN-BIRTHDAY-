@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy Birthday Aman 🎉</title>
+<style>
+body {
+  margin:0; padding:0;
+  font-family: Arial, sans-serif;
+  overflow-x:hidden;
+  background:#f8e1f4;
+}
+
+/* 🔹 Fullscreen Form */
+#formSection {
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  height:100vh;
+  width:100vw;
+  background:#f8e1f4;
+  position:fixed;
+  top:0; left:0;
+  z-index:1000;
+}
+#formSection h2 {
+  font-size:2.5rem;
+  color:#d63384;
+  margin-bottom:30px;
+  text-align:center;
+}
+#formSection input, #formSection button {
+  padding:15px;
+  margin:10px;
+  font-size:1.2rem;
+  border-radius:10px;
+  border:1px solid #d63384;
+  text-align:center;
+}
+#formSection button {
+  cursor:pointer;
+  background:#d63384; color:white;
+}
+
+/* 🔹 Main Content */
+#content {
+  display:none; flex-direction:column;
+  align-items:center; justify-content:center;
+  height:100vh;
+  text-align:center;
+}
+h1 {
+  color:#d63384;
+  margin:20px;
+}
+img,video {
+  max-width:90%; max-height:60vh;
+  border-radius:12px;
+  box-shadow:0 0 20px rgba(0,0,0,0.5);
+  margin-top:20px;
+}
+#progress-container {
+  width:80%; background:#ddd; border-radius:10px; margin-top:20px;
+}
+#progress-bar {
+  width:0%; height:15px; background:#d63384; border-radius:10px;
+}
+
+/* 🔹 Balloons */
+#balloonsCanvas {
+  position:fixed; top:0; left:0;
+  width:100%; height:100%;
+  pointer-events:none;
+  z-index:9999;
+}
+</style>
+</head>
+<body>
+
+<!-- 🔹 Step 1: Fullscreen Form -->
+<div id="formSection">
+  <h2>Enter Your Name & DOB to Unlock 🎂</h2>
+  <input type="text" id="nameInput" placeholder="Enter Name">
+  <input type="text" id="dobInput" placeholder="Enter DOB (DD-MM-YYYY)">
+  <button onclick="checkAccess()">Enter</button>
+  <p id="errorMsg" style="color:red; display:none;">Wrong details ❌</p>
+</div>
+
+<!-- 🔹 Step 2: Birthday Content -->
+<div id="content">
+  <h1 id="message"></h1>
+  <img id="photo" src="photo.jpg" style="display:none;">
+  <video id="video1" src="video1.mp4" style="display:none;" controls></video>
+  <video id="video2" src="video2.mp4" style="display:none;" controls></video>
+  <div id="progress-container">
+      <div id="progress-bar"></div>
+  </div>
+  <button id="replayBtn" style="display:none;" onclick="restartApp()">Replay 🎉</button>
+</div>
+
+<canvas id="balloonsCanvas"></canvas>
+<audio id="bgm" src="bgm.mp3" loop></audio>
+
+<script>
+// 🔹 Form & Access
+const formSection = document.getElementById("formSection");
+const nameInput = document.getElementById("nameInput");
+const dobInput = document.getElementById("dobInput");
+const errorMsg = document.getElementById("errorMsg");
+
+const content = document.getElementById("content");
+const message = document.getElementById("message");
+const photo = document.getElementById("photo");
+const video1 = document.getElementById("video1");
+const video2 = document.getElementById("video2");
+const replayBtn = document.getElementById("replayBtn");
+const bgm = document.getElementById("bgm");
+const progressBar = document.getElementById("progress-bar");
+
+// 🔹 Balloon Canvas
+const canvas = document.getElementById("balloonsCanvas");
+const ctx = canvas.getContext("2d");
+let W=window.innerWidth, H=window.innerHeight;
+canvas.width=W; canvas.height=H;
+
+// 🔹 Balloon & Floating Text Classes
+class Balloon {
+  constructor() {
+    this.x = Math.random()*W;
+    this.y = H+50;
+    this.r = 20+Math.random()*15;
+    this.color = `hsl(${Math.random()*360},100%,60%)`;
+    this.speed = 1+Math.random()*2;
+    this.exploded=false;
+    this.texts=[];
+  }
+  update(){
+    if(!this.exploded){
+      this.y -= this.speed;
+      if(this.y < H/3 + Math.random()*100) this.explode();
+    }else{
+      this.texts.forEach(t=>t.update());
+    }
+  }
+  draw(){
+    if(!this.exploded){
+      ctx.beginPath();
+      ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=this.color; ctx.fill();
+    } else {
+      this.texts.forEach(t=>t.draw());
+    }
+  }
+  explode(){
+    this.exploded=true;
+    const sentence="Happy Birthday Aman";
+    for(let i=0;i<sentence.length;i++){
+      let angle=(Math.PI*2/sentence.length)*i;
+      this.texts.push(new FloatingText(this.x,this.y,sentence,angle));
+    }
+  }
+}
+class FloatingText {
+  constructor(x,y,text,angle){
+    this.x=x; this.y=y;
+    this.text=text; this.angle=angle;
+    this.speed=2+Math.random()*2;
+    this.life=120;
+    this.alpha=1;
+    this.size=12;
+  }
+  update(){
+    this.x += Math.cos(this.angle)*this.speed;
+    this.y += Math.sin(this.angle)*this.speed;
+    this.life--;
+    if(this.life<60) this.alpha=this.life/60;
+  }
+  draw(){
+    ctx.globalAlpha=this.alpha;
+    ctx.fillStyle="#ff0066";
+    ctx.font=`${this.size}px Arial`;
+    ctx.fillText(this.text,this.x,this.y);
+    ctx.globalAlpha=1;
+  }
+}
+
+// 🔹 Form Check
+function checkAccess(){
+  const name=nameInput.value.trim().toLowerCase();
+  const dob=dobInput.value.trim();
+  if(name==="aman" && dob==="27-08-2011"){
+    formSection.style.display="none";
+    startIntro();
+  } else errorMsg.style.display="block";
+}
+
+// 🔹 Intro Balloons
+let balloons=[];
+for(let i=0;i<20;i++) balloons.push(new Balloon());
+function animateIntro(){
+  ctx.clearRect(0,0,W,H);
+  balloons.forEach(b=>{
+    b.update();
+    b.draw();
+  });
+  requestAnimationFrame(animateIntro);
+}
+
+function startIntro(){
+  balloons=[];
+  for(let i=0;i<20;i++) balloons.push(new Balloon());
+  animateIntro();
+  bgm.volume=1; bgm.play();
+  setTimeout(()=>{
+    canvas.style.display="none";
+    startContent();
+  },6000);
+}
+
+// 🔹 Main Content
+function startContent(){
+  content.style.display="flex";
+  photo.style.display="block";
+
+  const longMessage="Happy Birthday Aman! You are one of the most special people in my life. Your friendship means the world to me. I feel so lucky to have you in my life. I hope your day is filled with endless happiness, laughter, and all the love you deserve. You truly are unforgettable.";
+  const words = longMessage.split(" ");
+  typeMessage(words,message,0,()=>{
+    message.innerHTML=longMessage;
+    setTimeout(startVideos,5000);
+  });
+  animateProgress(0,30);
+}
+
+function typeMessage(words,el,index,callback){
+  if(index<words.length){
+    el.innerHTML+=words[index]+" ";
+    setTimeout(()=>typeMessage(words,el,index+1,callback),150);
+  } else if(callback) callback();
+}
+
+function animateProgress(current,duration){
+  const interval=setInterval(()=>{
+    current+=0.1;
+    let percent=(current/duration)*100;
+    progressBar.style.width=percent+"%";
+    if(current>=duration) clearInterval(interval);
+  },100);
+}
+
+function startVideos(){
+  photo.style.display="none";
+  video1.style.display="block";
+  video1.play(); bgm.volume=0.25;
+  video1.onended=()=>{
+    video1.style.display="none";
+    video2.style.display="block";
+    video2.play();
+    video2.onended=()=>{
+      video2.style.display="none";
+      replayBtn.style.display="block";
+      bgm.volume=1;
+    }
+  }
+}
+
+function restartApp(){
+  location.reload();
+}
+
+window.onresize=()=>{
+  W=window.innerWidth; H=window.innerHeight;
+  canvas.width=W; canvas.height=H;
+}
+</script>
+</body>
+</html>
